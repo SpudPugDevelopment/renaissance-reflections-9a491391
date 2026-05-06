@@ -3,6 +3,16 @@ import art2 from "@/assets/art-2.jpg";
 import art3 from "@/assets/art-3.jpg";
 import art4 from "@/assets/art-4.jpg";
 import art5 from "@/assets/art-5.jpg";
+import art6 from "@/assets/art-6.jpg";
+import art7 from "@/assets/art-7.jpg";
+import art8 from "@/assets/art-8.jpg";
+import art9 from "@/assets/art-9.jpg";
+import art10 from "@/assets/art-10.jpg";
+import art11 from "@/assets/art-11.jpg";
+import art12 from "@/assets/art-12.jpg";
+import art13 from "@/assets/art-13.jpg";
+import art14 from "@/assets/art-14.jpg";
+import art15 from "@/assets/art-15.jpg";
 
 export type Verse = {
   reference: string;
@@ -11,7 +21,7 @@ export type Verse = {
   art: string;
 };
 
-const ART = [art1, art2, art3, art4, art5];
+const ART = [art1, art2, art3, art4, art5, art6, art7, art8, art9, art10, art11, art12, art13, art14, art15];
 
 const RAW: Omit<Verse, "art">[] = [
   {
