@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { Bell, BellRing, MessageCircle, Share2 } from "lucide-react";
-import { getDailyVerse, getOrCreateUserId } from "@/lib/verses";
+import { Bell, BellRing, Flame, MessageCircle, Share2 } from "lucide-react";
+import { getDailyVerse, getOrCreateUserId, getRandomVerse, type Verse } from "@/lib/verses";
 
 export const Route = createFileRoute("/")({
   head: () => ({
