@@ -76,10 +76,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "description", content: "A daily dose of the Bible's most unhinged, inappropriate, and out-of-step verses — framed in renaissance art." },
       { name: "author", content: "WTF Bible Verses" },
       { property: "og:title", content: "WTF Bible Verses" },
-      { property: "og:description", content: "Your daily verse of sacred chaos." },
+      { property: "og:description", content: "A daily dose of the Bible's most unhinged, inappropriate, and out-of-step verses — framed in renaissance art." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "twitter:site", content: "@Lovable" },
+      { name: "twitter:title", content: "WTF Bible Verses" },
+      { name: "twitter:description", content: "A daily dose of the Bible's most unhinged, inappropriate, and out-of-step verses — framed in renaissance art." },
+      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/7a04f33f-f05f-414a-a100-a5f3e0192775/id-preview-38cd67aa--0e77c1b7-474c-48fd-83fc-a933f52783c7.lovable.app-1778112251503.png" },
+      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/7a04f33f-f05f-414a-a100-a5f3e0192775/id-preview-38cd67aa--0e77c1b7-474c-48fd-83fc-a933f52783c7.lovable.app-1778112251503.png" },
     ],
     links: [
       {
