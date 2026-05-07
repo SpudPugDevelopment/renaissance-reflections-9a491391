@@ -191,11 +191,18 @@ function Index() {
 
                   <div className="mt-10 flex flex-col items-center gap-3 border-t border-[color:var(--gold)]/20 pt-8">
                     <p className="font-display text-[10px] tracking-[0.4em] text-foreground/50">
-                      NEXT VERSE IN
+                      {wildMode ? "NEXT WILD VERSE IN" : "NEXT VERSE IN"}
                     </p>
                     <p className="font-display text-2xl tracking-[0.2em] text-gold tabular-nums">
-                      {countdown}
+                      {wildMode
+                        ? `00:${String(wildSecondsLeft).padStart(2, "0")}`
+                        : countdown}
                     </p>
+                    {wildMode && (
+                      <p className="font-serif-verse text-xs italic text-foreground/50">
+                        Carter is off the leash. New verse every 30 seconds.
+                      </p>
+                    )}
                   </div>
                 </div>
               )}
