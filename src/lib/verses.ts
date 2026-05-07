@@ -23,7 +23,7 @@ export type Verse = {
 
 const ART = [art1, art2, art3, art4, art5, art6, art7, art8, art9, art10, art11, art12, art13, art14, art15];
 
-const RAW: Omit<Verse, "art">[] = [
+export const RAW: Omit<Verse, "art">[] = [
   {
     reference: "Ezekiel 23:20",
     text: "There she lusted after her lovers, whose genitals were like those of donkeys and whose emission was like that of horses.",
