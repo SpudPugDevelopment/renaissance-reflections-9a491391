@@ -41,20 +41,48 @@ function Index() {
   const [userId, setUserId] = useState<string>("anon");
   useEffect(() => setUserId(getOrCreateUserId()), []);
 
-  const { verse, dayKey } = useMemo(() => getDailyVerse(userId), [userId]);
+  const daily = useMemo(() => getDailyVerse(userId), [userId]);
+  const { dayKey } = daily;
   const countdown = useCountdownToMidnight();
   const [revealed, setRevealed] = useState(false);
+  const [wildMode, setWildMode] = useState(false);
+  const [wildVerse, setWildVerse] = useState<Verse | null>(null);
+  const [wildSecondsLeft, setWildSecondsLeft] = useState(30);
+
+  const verse = wildMode && wildVerse ? wildVerse : daily.verse;
 
   useEffect(() => {
     if (typeof window === "undefined") return;
     if (window.localStorage.getItem(`wtf-seen-${dayKey}`)) setRevealed(true);
   }, [dayKey]);
 
+  // Carter Goes Wild: rotate verse every 30s
+  useEffect(() => {
+    if (!wildMode) return;
+    setWildVerse(getRandomVerse());
+    setWildSecondsLeft(30);
+    const tick = setInterval(() => {
+      setWildSecondsLeft((s) => {
+        if (s <= 1) {
+          setWildVerse(getRandomVerse());
+          return 30;
+        }
+        return s - 1;
+      });
+    }, 1000);
+    return () => clearInterval(tick);
+  }, [wildMode]);
+
   const reveal = () => {
     setRevealed(true);
     if (typeof window !== "undefined") {
       window.localStorage.setItem(`wtf-seen-${dayKey}`, "1");
     }
+  };
+
+  const toggleWild = () => {
+    setWildMode((w) => !w);
+    setRevealed(true);
   };
 
   const longDate = new Date(dayKey).toLocaleDateString(undefined, {
