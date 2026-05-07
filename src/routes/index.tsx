@@ -120,10 +120,24 @@ function Index() {
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3">
             <p className="hidden font-serif-verse text-sm italic text-foreground/60 md:block">
               {longDate}
             </p>
+            <button
+              onClick={toggleWild}
+              title="Switch to a new verse every 30 seconds"
+              className={`inline-flex items-center gap-2 rounded-sm border px-3 py-2 font-display text-[10px] tracking-[0.3em] transition-all hover:shadow-glow ${
+                wildMode
+                  ? "border-[color:var(--gold)] bg-[color:var(--gold)]/15 text-gold"
+                  : "border-[color:var(--gold)]/40 bg-transparent text-gold/90 hover:border-[color:var(--gold)] hover:text-gold"
+              }`}
+            >
+              <Flame className={`h-4 w-4 ${wildMode ? "animate-ember" : ""}`} />
+              <span className="hidden sm:inline">
+                {wildMode ? "CALM CARTER" : "CARTER GOES WILD"}
+              </span>
+            </button>
             <ReminderButton />
           </div>
         </header>
