@@ -61,16 +61,28 @@ struct DailyVerseView: View {
     @State private var content: DailyContent
     @State private var revealed = false
     @State private var sharePayload: SharePayload?
+    /// Carter Goes Wild — matches web: random verse + art every 30s (`getRandomVerse` + background `key`).
+    @State private var wildMode = false
+    @State private var wildSlice: DailyContent?
+    @State private var wildSecondsLeft = 30
 
     init() {
         let initial = VerseEngine.dailyContent(userId: UserIdentity.id)
         _content = State(initialValue: initial)
     }
 
+    /// Verse + background art currently shown (daily or wild rotation).
+    private var displayContent: DailyContent {
+        if wildMode, let w = wildSlice { return w }
+        return content
+    }
+
     var body: some View {
         GeometryReader { geo in
+            let dispatchBandHeight = geo.size.height / 3
+
             ZStack(alignment: .top) {
-                backgroundLayer(size: geo.size)
+                backgroundLayer(size: geo.size, artAssetName: displayContent.artAssetName)
                     .frame(width: geo.size.width, height: geo.size.height)
                     .ignoresSafeArea()
 
@@ -81,11 +93,15 @@ struct DailyVerseView: View {
 
                     HStack {
                         Spacer(minLength: 0)
-                        VStack(spacing: 8) {
-                            mainCard
-                            disclaimerCaption
+                        ScrollView(.vertical, showsIndicators: false) {
+                            VStack(spacing: 8) {
+                                mainCard
+                                disclaimerCaption
+                            }
+                            .frame(maxWidth: hSize == .regular ? 560 : .infinity)
                         }
-                        .frame(maxWidth: hSize == .regular ? 560 : .infinity)
+                        .scrollBounceBehavior(.basedOnSize, axes: .vertical)
+                        .frame(maxHeight: dispatchBandHeight)
                         Spacer(minLength: 0)
                     }
 
@@ -96,9 +112,10 @@ struct DailyVerseView: View {
                 .frame(width: geo.size.width, height: geo.size.height)
             }
         }
+        .ignoresSafeArea(edges: [.horizontal, .bottom])
         .tint(WTFPalette.gold)
         .dynamicTypeSize(.medium ... .large)
-        .background(WTFPalette.background)
+        .background(WTFPalette.background.ignoresSafeArea())
         .task {
             await reminder.syncWithSettings()
             if UserDefaults.standard.bool(forKey: seenKey(for: content.dayKey)) {
@@ -111,11 +128,23 @@ struct DailyVerseView: View {
         .sheet(item: $sharePayload) { payload in
             ActivityView(activityItems: payload.items)
         }
-        .onReceive(Timer.publish(every: 30, on: .main, in: .common).autoconnect()) { _ in
+        .onReceive(Timer.publish(every: 1, on: .main, in: .common).autoconnect()) { _ in
             let nextKey = VerseEngine.dayKeyUTC()
             if nextKey != content.dayKey {
                 content = VerseEngine.dailyContent(userId: UserIdentity.id)
                 revealed = UserDefaults.standard.bool(forKey: seenKey(for: content.dayKey))
+                if wildMode {
+                    wildSlice = VerseEngine.randomWildContent(dayKey: content.dayKey)
+                    wildSecondsLeft = 30
+                    return
+                }
+            }
+            guard wildMode else { return }
+            if wildSecondsLeft <= 1 {
+                wildSlice = VerseEngine.randomWildContent(dayKey: content.dayKey)
+                wildSecondsLeft = 30
+            } else {
+                wildSecondsLeft -= 1
             }
         }
     }
@@ -130,38 +159,53 @@ struct DailyVerseView: View {
         revealed = UserDefaults.standard.bool(forKey: seenKey(for: next.dayKey))
     }
 
+    private func toggleWildMode() {
+        if wildMode {
+            wildMode = false
+        } else {
+            wildMode = true
+            revealed = true
+            wildSlice = VerseEngine.randomWildContent(dayKey: content.dayKey)
+            wildSecondsLeft = 30
+        }
+    }
+
     // MARK: - Layers
 
     @ViewBuilder
-    private func backgroundLayer(size: CGSize) -> some View {
+    private func backgroundLayer(size: CGSize, artAssetName: String) -> some View {
         ZStack {
-            if let ui = WTFBundledArt.image(baseName: content.artAssetName) {
+            if let ui = WTFBundledArt.image(baseName: artAssetName) {
                 Image(uiImage: ui)
                     .resizable()
                     .scaledToFill()
                     .frame(width: size.width, height: size.height)
                     .clipped()
-                    .scaleEffect(1.08)
-                    .blur(radius: 3)
+                    .scaleEffect(1.1)
+                    .blur(radius: 2)
+                    .id(artAssetName)
+                    .transition(.opacity)
             } else {
                 WTFPalette.background
             }
 
-            WTFPalette.background.opacity(0.72)
+            // Web uses ~`bg-background/70` plus a vignette; lighter wash so the painting reads through.
+            WTFPalette.background.opacity(0.52)
 
             RadialGradient(
-                colors: [.clear, .black.opacity(0.82)],
+                colors: [.clear, .black.opacity(0.68)],
                 center: .center,
-                startRadius: size.width * 0.12,
-                endRadius: size.width * 0.95
+                startRadius: size.width * 0.28,
+                endRadius: size.width * 0.92
             )
             .allowsHitTesting(false)
 
             NoiseGrainOverlay()
-                .opacity(0.14)
+                .opacity(0.11)
                 .blendMode(.overlay)
                 .allowsHitTesting(false)
         }
+        .animation(.easeInOut(duration: 0.65), value: artAssetName)
         .frame(width: size.width, height: size.height)
     }
 
@@ -237,6 +281,8 @@ struct DailyVerseView: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel("Refresh today’s verse")
 
+                wildModeButton
+
                 reminderButton
             }
         }
@@ -267,6 +313,35 @@ struct DailyVerseView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(reminder.isEnabled ? "Daily reminder on" : "Enable daily reminder")
+    }
+
+    private var wildModeButton: some View {
+        Button(action: toggleWildMode) {
+            HStack(spacing: 6) {
+                Image(systemName: "flame.fill")
+                    .font(.system(size: 13, weight: .semibold))
+                Text(wildMode ? "CALM\nCARTER" : "CARTER\nGOES WILD")
+                    .font(.system(size: 8, weight: .semibold, design: .serif))
+                    .tracking(1.2)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.85)
+                    .frame(width: 78)
+            }
+            .foregroundStyle(WTFPalette.gold.opacity(wildMode ? 1 : 0.92))
+            .padding(.horizontal, 8)
+            .padding(.vertical, 8)
+            .background {
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .fill(wildMode ? WTFPalette.gold.opacity(0.12) : Color.clear)
+            }
+            .overlay {
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .stroke(wildMode ? WTFPalette.gold.opacity(0.65) : WTFPalette.gold.opacity(0.38), lineWidth: 1)
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(wildMode ? "Calm Carter, return to today’s verse and art" : "Carter goes wild: new verse and art every thirty seconds")
     }
 
     private var mainCard: some View {
@@ -363,7 +438,7 @@ struct DailyVerseView: View {
                 Rectangle()
                     .fill(WTFPalette.gold.opacity(0.4))
                     .frame(width: 88, height: 1)
-                Text("— \(content.verse.reference)")
+                Text("— \(displayContent.verse.reference)")
                     .font(.system(size: 13, weight: .semibold, design: .serif))
                     .tracking(2)
                     .foregroundStyle(WTFPalette.gold)
@@ -373,7 +448,7 @@ struct DailyVerseView: View {
             }
             .padding(.top, 10)
 
-            Text(content.verse.context)
+            Text(displayContent.verse.context)
                 .font(.system(.caption, design: .serif))
                 .italic()
                 .foregroundStyle(WTFPalette.foreground.opacity(0.62))
@@ -385,16 +460,26 @@ struct DailyVerseView: View {
             shareSection
 
             VStack(spacing: 4) {
-                Text("NEXT VERSE IN")
+                Text(wildMode ? "NEXT WILD VERSE IN" : "NEXT VERSE IN")
                     .font(.system(size: 8, weight: .semibold, design: .serif))
                     .tracking(2)
                     .foregroundStyle(WTFPalette.foreground.opacity(0.45))
 
-                CountdownClock()
-                    .font(.system(size: 22, weight: .medium, design: .serif))
-                    .tracking(3)
-                    .foregroundStyle(WTFPalette.gold)
-                    .monospacedDigit()
+                Group {
+                    if wildMode {
+                        Text(String(format: "00:%02d", wildSecondsLeft))
+                            .font(.system(size: 22, weight: .medium, design: .serif))
+                            .tracking(3)
+                            .foregroundStyle(WTFPalette.gold)
+                            .monospacedDigit()
+                    } else {
+                        CountdownClock()
+                            .font(.system(size: 22, weight: .medium, design: .serif))
+                            .tracking(3)
+                            .foregroundStyle(WTFPalette.gold)
+                            .monospacedDigit()
+                    }
+                }
             }
             .padding(.top, 12)
             .overlay(alignment: .top) {
@@ -404,6 +489,16 @@ struct DailyVerseView: View {
                     .padding(.top, 6)
             }
             .padding(.top, 12)
+
+            if wildMode {
+                Text("Carter is off the leash. New verse every 30 seconds.")
+                    .font(.system(size: 11, weight: .regular, design: .serif))
+                    .italic()
+                    .foregroundStyle(WTFPalette.foreground.opacity(0.48))
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 8)
+                    .padding(.top, 8)
+            }
         }
         .transition(.opacity.combined(with: .move(edge: .bottom)))
     }
@@ -422,7 +517,7 @@ struct DailyVerseView: View {
                     )
                 Spacer(minLength: 0)
             }
-            Text(content.verse.text)
+            Text(displayContent.verse.text)
                 .font(.system(.callout, design: .serif))
                 .foregroundStyle(WTFPalette.foreground)
                 .multilineTextAlignment(.center)
@@ -448,7 +543,7 @@ struct DailyVerseView: View {
 
     private var shareSection: some View {
         let url = URL(string: "https://wtfbibleverses.app")!
-        let line = "\"\(content.verse.text)\" — \(content.verse.reference)"
+        let line = "\"\(displayContent.verse.text)\" — \(displayContent.verse.reference)"
         let full = "\(line)\n\nvia WTF Bible Verses"
         return VStack(spacing: 8) {
             Text("✦ SPREAD THE WORD ✦")

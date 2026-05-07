@@ -43,6 +43,16 @@ enum VerseEngine {
         return DailyContent(verse: verse, dayKey: dayKey, artAssetName: artName)
     }
 
+    /// Matches web `getRandomVerse`: independent random verse and artwork indices.
+    static func randomWildContent(dayKey: String) -> DailyContent {
+        let vCount = max(verseList.count, 1)
+        let verseIdx = Int.random(in: 0 ..< vCount)
+        let artIdx = Int.random(in: 0 ..< artCount)
+        let verse = verseList[verseIdx]
+        let artName = "art-\(artIdx + 1)"
+        return DailyContent(verse: verse, dayKey: dayKey, artAssetName: artName)
+    }
+
     static func countdownToNextUTCVerse(from date: Date = Date()) -> (hours: Int, minutes: Int, seconds: Int) {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(secondsFromGMT: 0)!
