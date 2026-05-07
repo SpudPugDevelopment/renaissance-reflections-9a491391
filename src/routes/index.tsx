@@ -133,10 +133,8 @@ function Index() {
                   : "border-[color:var(--gold)]/40 bg-transparent text-gold/90 hover:border-[color:var(--gold)] hover:text-gold"
               }`}
             >
-              <Flame className={`h-4 w-4 ${wildMode ? "animate-ember" : ""}`} />
-              <span className="hidden sm:inline">
-                {wildMode ? "CALM CARTER" : "CARTER GOES WILD"}
-              </span>
+              <Flame className={`hidden h-4 w-4 sm:inline ${wildMode ? "animate-ember" : ""}`} />
+              <span>{wildMode ? "CALM CARTER" : "CARTER GOES WILD"}</span>
             </button>
             <ReminderButton />
           </div>
