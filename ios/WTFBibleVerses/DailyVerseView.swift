@@ -79,7 +79,7 @@ struct DailyVerseView: View {
 
     var body: some View {
         GeometryReader { geo in
-            let dispatchBandHeight = geo.size.height / 3
+            let cardScrollMaxHeight = cardScrollViewportHeight(containerHeight: geo.size.height)
 
             ZStack(alignment: .top) {
                 backgroundLayer(size: geo.size, artAssetName: displayContent.artAssetName)
@@ -101,7 +101,7 @@ struct DailyVerseView: View {
                             .frame(maxWidth: hSize == .regular ? 560 : .infinity)
                         }
                         .scrollBounceBehavior(.basedOnSize, axes: .vertical)
-                        .frame(maxHeight: dispatchBandHeight)
+                        .frame(maxHeight: cardScrollMaxHeight)
                         Spacer(minLength: 0)
                     }
 
@@ -151,6 +151,18 @@ struct DailyVerseView: View {
 
     private func seenKey(for dayKey: String) -> String {
         "wtf-seen-\(dayKey)"
+    }
+
+    /// After reveal, scale the scroll viewport with quote length so the share row stays visible.
+    private func cardScrollViewportHeight(containerHeight: CGFloat) -> CGFloat {
+        let upperCap = containerHeight * 0.76
+        if !revealed {
+            return min(upperCap, containerHeight / 3)
+        }
+        let len = displayContent.verse.text.count
+        let normalized = min(1, max(0, CGFloat(len - 40) / 380))
+        let fraction = 0.44 + normalized * 0.28
+        return min(upperCap, containerHeight * fraction)
     }
 
     private func refreshDaily() {
