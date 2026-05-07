@@ -1,6 +1,50 @@
 import SwiftUI
 import UIKit
 
+/// JPEG art ships in the `assets` folder reference from `src/assets`; `UIImage(named:)` only reliably resolves asset-catalog / PNG naming.
+private enum WTFBundledArt {
+    static func image(baseName: String) -> UIImage? {
+        if let catalog = UIImage(named: baseName) { return catalog }
+        let roots: [String?] = [nil, "assets"]
+        for dir in roots {
+            let url: URL?
+            if let dir {
+                url = Bundle.main.url(forResource: baseName, withExtension: "jpg", subdirectory: dir)
+            } else {
+                url = Bundle.main.url(forResource: baseName, withExtension: "jpg")
+            }
+            if let url, let img = UIImage(contentsOfFile: url.path) { return img }
+        }
+        return nil
+    }
+}
+
+private enum ShareOutreach {
+    static func sms(full: String, url: URL) {
+        var c = URLComponents(string: "sms:")
+        c?.queryItems = [URLQueryItem(name: "body", value: "\(full) \(url.absoluteString)")]
+        if let u = c?.url { UIApplication.shared.open(u) }
+    }
+
+    static func facebook(full: String, url: URL) {
+        var c = URLComponents(string: "https://www.facebook.com/sharer/sharer.php")
+        c?.queryItems = [
+            URLQueryItem(name: "u", value: url.absoluteString),
+            URLQueryItem(name: "quote", value: full),
+        ]
+        if let u = c?.url { UIApplication.shared.open(u) }
+    }
+
+    static func xPost(full: String, url: URL) {
+        var c = URLComponents(string: "https://twitter.com/intent/tweet")
+        c?.queryItems = [
+            URLQueryItem(name: "text", value: full),
+            URLQueryItem(name: "url", value: url.absoluteString),
+        ]
+        if let u = c?.url { UIApplication.shared.open(u) }
+    }
+}
+
 private enum WTFPalette {
     static let background = Color(red: 0.11, green: 0.095, blue: 0.085)
     static let foreground = Color(red: 0.94, green: 0.91, blue: 0.88)
@@ -25,24 +69,35 @@ struct DailyVerseView: View {
 
     var body: some View {
         GeometryReader { geo in
-            ZStack {
+            ZStack(alignment: .top) {
                 backgroundLayer(size: geo.size)
+                    .frame(width: geo.size.width, height: geo.size.height)
+                    .ignoresSafeArea()
 
-                ScrollView {
-                    VStack(spacing: 0) {
-                        header
-                        mainCard
-                            .padding(.top, 8)
-                            .frame(maxWidth: hSize == .regular ? 560 : .infinity)
-                            .frame(maxWidth: .infinity)
+                VStack(spacing: 0) {
+                    header
 
-                        footer
+                    Spacer(minLength: 0)
+
+                    HStack {
+                        Spacer(minLength: 0)
+                        VStack(spacing: 8) {
+                            mainCard
+                            disclaimerCaption
+                        }
+                        .frame(maxWidth: hSize == .regular ? 560 : .infinity)
+                        Spacer(minLength: 0)
                     }
-                    .padding(.bottom, geo.safeAreaInsets.bottom > 0 ? 12 : 24)
+
+                    Spacer(minLength: 0)
+
+                    footer
                 }
+                .frame(width: geo.size.width, height: geo.size.height)
             }
-            .ignoresSafeArea(edges: .top)
         }
+        .tint(WTFPalette.gold)
+        .dynamicTypeSize(.medium ... .large)
         .background(WTFPalette.background)
         .task {
             await reminder.syncWithSettings()
@@ -55,11 +110,6 @@ struct DailyVerseView: View {
         }
         .sheet(item: $sharePayload) { payload in
             ActivityView(activityItems: payload.items)
-        }
-        .refreshable {
-            let next = VerseEngine.dailyContent(userId: UserIdentity.id)
-            content = next
-            revealed = UserDefaults.standard.bool(forKey: seenKey(for: next.dayKey))
         }
         .onReceive(Timer.publish(every: 30, on: .main, in: .common).autoconnect()) { _ in
             let nextKey = VerseEngine.dayKeyUTC()
@@ -74,12 +124,18 @@ struct DailyVerseView: View {
         "wtf-seen-\(dayKey)"
     }
 
+    private func refreshDaily() {
+        let next = VerseEngine.dailyContent(userId: UserIdentity.id)
+        content = next
+        revealed = UserDefaults.standard.bool(forKey: seenKey(for: next.dayKey))
+    }
+
     // MARK: - Layers
 
     @ViewBuilder
     private func backgroundLayer(size: CGSize) -> some View {
         ZStack {
-            if let ui = UIImage(named: content.artAssetName) {
+            if let ui = WTFBundledArt.image(baseName: content.artAssetName) {
                 Image(uiImage: ui)
                     .resizable()
                     .scaledToFill()
@@ -110,49 +166,81 @@ struct DailyVerseView: View {
     }
 
     private var header: some View {
-        HStack(alignment: .center) {
-            HStack(spacing: 12) {
-                Circle()
-                    .fill(
-                        LinearGradient(
-                            colors: [WTFPalette.gold, WTFPalette.goldDeep],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
-                    .frame(width: 40, height: 40)
-                    .shadow(color: WTFPalette.gold.opacity(0.35), radius: 16)
-
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("WTF")
-                        .font(.system(size: 11, weight: .semibold, design: .serif))
-                        .tracking(5)
-                        .foregroundStyle(WTFPalette.gold)
-                    Text("BIBLE VERSES")
-                        .font(.system(size: 10, weight: .medium, design: .serif))
-                        .tracking(3)
-                        .foregroundStyle(WTFPalette.foreground.opacity(0.65))
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .center, spacing: 10) {
+                brandCluster
+                Spacer(minLength: 8)
+                headerTrailing
+            }
+            VStack(alignment: .leading, spacing: 12) {
+                brandCluster
+                HStack {
+                    Spacer(minLength: 0)
+                    headerTrailing
                 }
             }
+        }
+        .padding(.horizontal, hSize == .regular ? 24 : 16)
+        .padding(.top, 8)
+        .padding(.bottom, 6)
+    }
 
-            Spacer(minLength: 8)
+    private var brandCluster: some View {
+        HStack(spacing: 12) {
+            Circle()
+                .fill(
+                    LinearGradient(
+                        colors: [WTFPalette.gold, WTFPalette.goldDeep],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+                .frame(width: 40, height: 40)
+                .shadow(color: WTFPalette.gold.opacity(0.35), radius: 16)
 
-            VStack(alignment: .trailing, spacing: 6) {
-                Text(longDate(for: content.dayKey))
-                    .font(.system(size: 13, weight: .regular, design: .serif))
-                    .italic()
-                    .foregroundStyle(WTFPalette.muted)
-                    .lineLimit(2)
-                    .multilineTextAlignment(.trailing)
-                    .minimumScaleFactor(0.85)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("WTF")
+                    .font(.system(size: 11, weight: .semibold, design: .serif))
+                    .tracking(5)
+                    .foregroundStyle(WTFPalette.gold)
+                Text("BIBLE VERSES")
+                    .font(.system(size: 10, weight: .medium, design: .serif))
+                    .tracking(3)
+                    .foregroundStyle(WTFPalette.foreground.opacity(0.65))
+            }
+            .layoutPriority(1)
+        }
+    }
+
+    private var headerTrailing: some View {
+        VStack(alignment: .trailing, spacing: 6) {
+            Text(longDate(for: content.dayKey))
+                .font(.system(size: 13, weight: .regular, design: .serif))
+                .italic()
+                .foregroundStyle(WTFPalette.muted)
+                .lineLimit(2)
+                .multilineTextAlignment(.trailing)
+                .minimumScaleFactor(0.75)
+
+            HStack(spacing: 10) {
+                Button(action: refreshDaily) {
+                    Image(systemName: "arrow.clockwise")
+                        .font(.system(size: 15, weight: .medium))
+                        .foregroundStyle(WTFPalette.gold.opacity(0.95))
+                        .frame(width: 40, height: 40)
+                        .background(.clear)
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                .stroke(WTFPalette.gold.opacity(0.35), lineWidth: 1)
+                        }
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Refresh today’s verse")
 
                 reminderButton
             }
         }
-        .padding(.horizontal, 20)
-        .padding(.top, 12)
-        .padding(.bottom, 4)
-        .safeAreaPadding(.top, 8)
+        .frame(maxWidth: .infinity, alignment: .trailing)
     }
 
     private var reminderButton: some View {
@@ -165,13 +253,15 @@ struct DailyVerseView: View {
                 Text(reminder.isEnabled ? "REMINDER ON" : "REMIND ME")
                     .font(.system(size: 9, weight: .semibold, design: .serif))
                     .tracking(2)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
             .foregroundStyle(WTFPalette.gold.opacity(0.95))
             .padding(.horizontal, 12)
             .padding(.vertical, 10)
             .background(.clear)
             .overlay {
-                RoundedRectangle(cornerRadius: 3)
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
                     .stroke(WTFPalette.gold.opacity(0.4), lineWidth: 1)
             }
         }
@@ -182,11 +272,11 @@ struct DailyVerseView: View {
     private var mainCard: some View {
         VStack(spacing: 0) {
             ZStack {
-                RoundedRectangle(cornerRadius: 4)
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
                     .fill(.ultraThinMaterial)
                     .environment(\.colorScheme, .dark)
 
-                RoundedRectangle(cornerRadius: 4)
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
                     .stroke(WTFPalette.cardStroke, lineWidth: 1)
 
                 CathedralCorners()
@@ -197,7 +287,7 @@ struct DailyVerseView: View {
                         .font(.system(size: 9, weight: .semibold, design: .serif))
                         .tracking(4)
                         .foregroundStyle(WTFPalette.gold.opacity(0.85))
-                        .padding(.top, 22)
+                        .padding(.top, revealed ? 14 : 20)
 
                     Group {
                         if !revealed {
@@ -206,34 +296,39 @@ struct DailyVerseView: View {
                             revealedStack
                         }
                     }
-                    .padding(.horizontal, 20)
-                    .padding(.vertical, 20)
-                    .padding(.bottom, 14)
+                    .padding(.horizontal, 18)
+                    .padding(.vertical, revealed ? 12 : 18)
+                    .padding(.bottom, revealed ? 10 : 14)
                     .animation(.easeOut(duration: 0.55), value: revealed)
                 }
             }
             .compositingGroup()
             .shadow(color: .black.opacity(0.55), radius: 32, y: 18)
-
-            Text("The text is real. The Bible is wild. Discretion advised.")
-                .font(.system(size: 12, weight: .regular, design: .serif))
-                .italic()
-                .foregroundStyle(WTFPalette.foreground.opacity(0.38))
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 24)
-                .padding(.top, 18)
         }
-        .padding(.horizontal, 18)
+        .padding(.horizontal, hSize == .regular ? 22 : 14)
+    }
+
+    private var disclaimerCaption: some View {
+        Text("The text is real. The Bible is wild. Discretion advised.")
+            .font(.system(size: 11, weight: .regular, design: .serif))
+            .italic()
+            .foregroundStyle(WTFPalette.foreground.opacity(0.38))
+            .multilineTextAlignment(.center)
+            .lineLimit(2)
+            .minimumScaleFactor(0.85)
+            .padding(.horizontal, 20)
     }
 
     private var unrevealedStack: some View {
-        VStack(spacing: 28) {
+        VStack(spacing: 18) {
             Text("A new verse has been chosen for you from the depths of scripture. Brace yourself.")
-                .font(.system(.title3, design: .serif))
+                .font(.system(.body, design: .serif))
                 .italic()
                 .multilineTextAlignment(.center)
                 .foregroundStyle(WTFPalette.foreground.opacity(0.82))
-                .padding(.top, 16)
+                .lineLimit(5)
+                .minimumScaleFactor(0.88)
+                .padding(.top, 8)
 
             Button {
                 withAnimation {
@@ -245,11 +340,11 @@ struct DailyVerseView: View {
                     .font(.system(size: 10, weight: .bold, design: .serif))
                     .tracking(4)
                     .foregroundStyle(WTFPalette.gold)
-                    .padding(.horizontal, 28)
-                    .padding(.vertical, 16)
+                    .padding(.horizontal, 22)
+                    .padding(.vertical, 13)
                     .background(.clear)
                     .overlay {
-                        RoundedRectangle(cornerRadius: 3)
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
                             .stroke(WTFPalette.gold.opacity(0.55), lineWidth: 1)
                     }
             }
@@ -264,56 +359,60 @@ struct DailyVerseView: View {
         VStack(spacing: 0) {
             verseBlock
 
-            VStack(spacing: 8) {
+            VStack(spacing: 6) {
                 Rectangle()
                     .fill(WTFPalette.gold.opacity(0.4))
-                    .frame(width: 96, height: 1)
+                    .frame(width: 88, height: 1)
                 Text("— \(content.verse.reference)")
-                    .font(.system(size: 14, weight: .semibold, design: .serif))
-                    .tracking(3)
+                    .font(.system(size: 13, weight: .semibold, design: .serif))
+                    .tracking(2)
                     .foregroundStyle(WTFPalette.gold)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.85)
+                    .multilineTextAlignment(.center)
             }
-            .padding(.top, 20)
+            .padding(.top, 10)
 
             Text(content.verse.context)
-                .font(.system(.body, design: .serif))
+                .font(.system(.caption, design: .serif))
                 .italic()
                 .foregroundStyle(WTFPalette.foreground.opacity(0.62))
                 .multilineTextAlignment(.center)
-                .padding(.top, 20)
-                .fixedSize(horizontal: false, vertical: true)
+                .lineLimit(4)
+                .minimumScaleFactor(0.8)
+                .padding(.top, 10)
 
             shareSection
 
-            VStack(spacing: 8) {
+            VStack(spacing: 4) {
                 Text("NEXT VERSE IN")
-                    .font(.system(size: 9, weight: .semibold, design: .serif))
-                    .tracking(3)
+                    .font(.system(size: 8, weight: .semibold, design: .serif))
+                    .tracking(2)
                     .foregroundStyle(WTFPalette.foreground.opacity(0.45))
 
                 CountdownClock()
-                    .font(.system(size: 28, weight: .medium, design: .serif))
-                    .tracking(4)
+                    .font(.system(size: 22, weight: .medium, design: .serif))
+                    .tracking(3)
                     .foregroundStyle(WTFPalette.gold)
                     .monospacedDigit()
             }
-            .padding(.top, 26)
+            .padding(.top, 12)
             .overlay(alignment: .top) {
                 Rectangle()
                     .fill(WTFPalette.gold.opacity(0.2))
                     .frame(height: 1)
-                    .padding(.top, 8)
+                    .padding(.top, 6)
             }
-            .padding(.top, 22)
+            .padding(.top, 12)
         }
         .transition(.opacity.combined(with: .move(edge: .bottom)))
     }
 
     private var verseBlock: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: 6) {
             HStack {
                 Text("“")
-                    .font(.system(size: 48, weight: .bold, design: .serif))
+                    .font(.system(size: 36, weight: .bold, design: .serif))
                     .foregroundStyle(
                         LinearGradient(
                             colors: [WTFPalette.gold, WTFPalette.goldDeep],
@@ -324,16 +423,16 @@ struct DailyVerseView: View {
                 Spacer(minLength: 0)
             }
             Text(content.verse.text)
-                .font(.system(size: 22, weight: .regular, design: .serif))
+                .font(.system(.callout, design: .serif))
                 .foregroundStyle(WTFPalette.foreground)
                 .multilineTextAlignment(.center)
-                .lineSpacing(6)
-                .minimumScaleFactor(0.75)
-                .fixedSize(horizontal: false, vertical: true)
+                .lineSpacing(3)
+                .minimumScaleFactor(0.48)
+                .lineLimit(18)
             HStack {
                 Spacer(minLength: 0)
                 Text("”")
-                    .font(.system(size: 28, weight: .bold, design: .serif))
+                    .font(.system(size: 22, weight: .bold, design: .serif))
                     .foregroundStyle(
                         LinearGradient(
                             colors: [WTFPalette.gold, WTFPalette.goldDeep],
@@ -344,85 +443,74 @@ struct DailyVerseView: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .padding(.top, 12)
+        .padding(.top, 6)
     }
 
     private var shareSection: some View {
         let url = URL(string: "https://wtfbibleverses.app")!
         let line = "\"\(content.verse.text)\" — \(content.verse.reference)"
         let full = "\(line)\n\nvia WTF Bible Verses"
-        return VStack(spacing: 14) {
+        return VStack(spacing: 8) {
             Text("✦ SPREAD THE WORD ✦")
-                .font(.system(size: 9, weight: .semibold, design: .serif))
-                .tracking(3)
+                .font(.system(size: 8, weight: .semibold, design: .serif))
+                .tracking(2)
                 .foregroundStyle(WTFPalette.foreground.opacity(0.45))
-                .padding(.top, 22)
+                .padding(.top, 10)
 
-            VStack(spacing: 10) {
-                HStack(spacing: 10) {
-                    shareChip(title: "MESSAGE") {
-                        var c = URLComponents(string: "sms:")
-                        c?.queryItems = [URLQueryItem(name: "body", value: "\(full) \(url.absoluteString)")]
-                        if let u = c?.url { UIApplication.shared.open(u) }
-                    }
-                    shareChip(title: "FACEBOOK") {
-                        var c = URLComponents(string: "https://www.facebook.com/sharer/sharer.php")
-                        c?.queryItems = [
-                            URLQueryItem(name: "u", value: url.absoluteString),
-                            URLQueryItem(name: "quote", value: full),
-                        ]
-                        if let u = c?.url { UIApplication.shared.open(u) }
-                    }
-                    shareChip(title: "X") {
-                        var c = URLComponents(string: "https://twitter.com/intent/tweet")
-                        c?.queryItems = [
-                            URLQueryItem(name: "text", value: full),
-                            URLQueryItem(name: "url", value: url.absoluteString),
-                        ]
-                        if let u = c?.url { UIApplication.shared.open(u) }
-                    }
+            HStack(spacing: 12) {
+                shareIconButton(systemImage: "message.fill", accessibilityLabel: "Share via Messages") {
+                    ShareOutreach.sms(full: full, url: url)
                 }
-                .frame(maxWidth: .infinity)
-
-                Button {
-                    sharePayload = SharePayload(message: "\(full) \(url.absoluteString)", url: url)
+                shareIconButton(accessibilityLabel: "Share on Facebook") {
+                    ShareOutreach.facebook(full: full, url: url)
                 } label: {
-                    HStack(spacing: 8) {
-                        Image(systemName: "square.and.arrow.up")
-                        Text("SHARE")
-                    }
-                    .font(.system(size: 9, weight: .semibold, design: .serif))
-                    .tracking(2)
-                    .foregroundStyle(WTFPalette.gold.opacity(0.95))
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 12)
-                    .background(.clear)
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 3)
-                            .stroke(WTFPalette.gold.opacity(0.4), lineWidth: 1)
-                    }
+                    Text("f")
+                        .font(.system(size: 18, weight: .bold, design: .rounded))
+                        .foregroundStyle(WTFPalette.gold.opacity(0.95))
                 }
-                .buttonStyle(.plain)
+                shareIconButton(accessibilityLabel: "Share on X") {
+                    ShareOutreach.xPost(full: full, url: url)
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 16, weight: .bold))
+                        .foregroundStyle(WTFPalette.gold.opacity(0.95))
+                }
+                shareIconButton(systemImage: "square.and.arrow.up", accessibilityLabel: "More sharing options") {
+                    sharePayload = SharePayload(message: "\(full) \(url.absoluteString)", url: url)
+                }
             }
+            .frame(maxWidth: .infinity)
         }
     }
 
-    private func shareChip(title: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(title)
-                .font(.system(size: 8, weight: .semibold, design: .serif))
-                .tracking(2)
+    private func shareIconButton(
+        systemImage: String,
+        accessibilityLabel: String,
+        action: @escaping () -> Void
+    ) -> some View {
+        shareIconButton(accessibilityLabel: accessibilityLabel, action: action) {
+            Image(systemName: systemImage)
+                .font(.system(size: 17, weight: .medium))
                 .foregroundStyle(WTFPalette.gold.opacity(0.95))
-                .padding(.horizontal, 12)
-                .padding(.vertical, 11)
-                .frame(maxWidth: .infinity)
+        }
+    }
+
+    private func shareIconButton(
+        accessibilityLabel: String,
+        action: @escaping () -> Void,
+        @ViewBuilder label: () -> some View
+    ) -> some View {
+        Button(action: action) {
+            label()
+                .frame(width: 40, height: 40)
                 .background(.clear)
                 .overlay {
-                    RoundedRectangle(cornerRadius: 3)
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
                         .stroke(WTFPalette.gold.opacity(0.4), lineWidth: 1)
                 }
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(accessibilityLabel)
     }
 
     private var footer: some View {
@@ -431,9 +519,12 @@ struct DailyVerseView: View {
             .tracking(3)
             .foregroundStyle(WTFPalette.foreground.opacity(0.38))
             .multilineTextAlignment(.center)
+            .lineLimit(2)
+            .minimumScaleFactor(0.85)
             .padding(.horizontal, 20)
-            .padding(.top, 28)
-            .padding(.bottom, 8)
+            .padding(.top, 10)
+            .padding(.bottom, 10)
+            .safeAreaPadding(.bottom, 4)
     }
 
     private func longDate(for dayKey: String) -> String {
