@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { Bell, BellRing, MessageCircle, Share2 } from "lucide-react";
-import { getDailyVerse, getOrCreateUserId } from "@/lib/verses";
+import { Bell, BellRing, Flame, MessageCircle, Share2 } from "lucide-react";
+import { getDailyVerse, getOrCreateUserId, getRandomVerse, type Verse } from "@/lib/verses";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -41,20 +41,48 @@ function Index() {
   const [userId, setUserId] = useState<string>("anon");
   useEffect(() => setUserId(getOrCreateUserId()), []);
 
-  const { verse, dayKey } = useMemo(() => getDailyVerse(userId), [userId]);
+  const daily = useMemo(() => getDailyVerse(userId), [userId]);
+  const { dayKey } = daily;
   const countdown = useCountdownToMidnight();
   const [revealed, setRevealed] = useState(false);
+  const [wildMode, setWildMode] = useState(false);
+  const [wildVerse, setWildVerse] = useState<Verse | null>(null);
+  const [wildSecondsLeft, setWildSecondsLeft] = useState(30);
+
+  const verse = wildMode && wildVerse ? wildVerse : daily.verse;
 
   useEffect(() => {
     if (typeof window === "undefined") return;
     if (window.localStorage.getItem(`wtf-seen-${dayKey}`)) setRevealed(true);
   }, [dayKey]);
 
+  // Carter Goes Wild: rotate verse every 30s
+  useEffect(() => {
+    if (!wildMode) return;
+    setWildVerse(getRandomVerse());
+    setWildSecondsLeft(30);
+    const tick = setInterval(() => {
+      setWildSecondsLeft((s) => {
+        if (s <= 1) {
+          setWildVerse(getRandomVerse());
+          return 30;
+        }
+        return s - 1;
+      });
+    }, 1000);
+    return () => clearInterval(tick);
+  }, [wildMode]);
+
   const reveal = () => {
     setRevealed(true);
     if (typeof window !== "undefined") {
       window.localStorage.setItem(`wtf-seen-${dayKey}`, "1");
     }
+  };
+
+  const toggleWild = () => {
+    setWildMode((w) => !w);
+    setRevealed(true);
   };
 
   const longDate = new Date(dayKey).toLocaleDateString(undefined, {
@@ -92,10 +120,24 @@ function Index() {
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3">
             <p className="hidden font-serif-verse text-sm italic text-foreground/60 md:block">
               {longDate}
             </p>
+            <button
+              onClick={toggleWild}
+              title="Switch to a new verse every 30 seconds"
+              className={`inline-flex items-center gap-2 rounded-sm border px-3 py-2 font-display text-[10px] tracking-[0.3em] transition-all hover:shadow-glow ${
+                wildMode
+                  ? "border-[color:var(--gold)] bg-[color:var(--gold)]/15 text-gold"
+                  : "border-[color:var(--gold)]/40 bg-transparent text-gold/90 hover:border-[color:var(--gold)] hover:text-gold"
+              }`}
+            >
+              <Flame className={`h-4 w-4 ${wildMode ? "animate-ember" : ""}`} />
+              <span className="hidden sm:inline">
+                {wildMode ? "CALM CARTER" : "CARTER GOES WILD"}
+              </span>
+            </button>
             <ReminderButton />
           </div>
         </header>
@@ -149,11 +191,18 @@ function Index() {
 
                   <div className="mt-10 flex flex-col items-center gap-3 border-t border-[color:var(--gold)]/20 pt-8">
                     <p className="font-display text-[10px] tracking-[0.4em] text-foreground/50">
-                      NEXT VERSE IN
+                      {wildMode ? "NEXT WILD VERSE IN" : "NEXT VERSE IN"}
                     </p>
                     <p className="font-display text-2xl tracking-[0.2em] text-gold tabular-nums">
-                      {countdown}
+                      {wildMode
+                        ? `00:${String(wildSecondsLeft).padStart(2, "0")}`
+                        : countdown}
                     </p>
+                    {wildMode && (
+                      <p className="font-serif-verse text-xs italic text-foreground/50">
+                        Carter is off the leash. New verse every 30 seconds.
+                      </p>
+                    )}
                   </div>
                 </div>
               )}

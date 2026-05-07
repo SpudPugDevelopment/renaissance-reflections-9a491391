@@ -298,3 +298,9 @@ export function getDailyVerse(
   return { verse, dayKey };
 }
 
+export function getRandomVerse(): Verse {
+  const verseIdx = Math.floor(Math.random() * VERSES.length);
+  const artIdx = Math.floor(Math.random() * ART.length);
+  return { ...VERSES[verseIdx], art: ART[artIdx] };
+}
+
