@@ -102,9 +102,8 @@ function Index() {
           aria-hidden
           width={1536}
           height={1024}
-          className="h-full w-full object-cover scale-110 blur-[2px]"
+          className="h-full w-full object-cover scale-110"
         />
-        <div className="absolute inset-0 bg-background/70" />
         <div className="absolute inset-0 gradient-vignette" />
         <div className="absolute inset-0 grain" />
       </div>
@@ -142,7 +141,7 @@ function Index() {
 
         <section className="flex flex-1 items-center justify-center px-6 pb-16 pt-8 md:px-12">
           <article className="relative w-full max-w-3xl">
-            <div className="relative overflow-hidden rounded-sm border border-[color:var(--gold)]/30 bg-card/40 p-8 shadow-cathedral backdrop-blur-md md:p-14">
+            <div className="relative overflow-hidden rounded-sm border border-[color:var(--gold)]/30 bg-card/10 p-8 shadow-cathedral backdrop-blur-md md:p-14">
               <CornerOrnaments />
 
               <p className="text-center font-display text-[10px] tracking-[0.5em] text-gold/80">
@@ -179,13 +178,13 @@ function Index() {
                     </p>
                   </div>
 
-                  <p className="mx-auto mt-8 max-w-xl text-center font-serif-verse text-base italic text-foreground/60 md:text-lg">
-                    {verse.context}
-                  </p>
-
                   <ShareRow
                     text={`"${verse.text}" — ${verse.reference}`}
                   />
+
+                  <p className="mx-auto mt-8 max-w-xl text-center font-serif-verse text-base italic text-foreground/60 md:text-lg">
+                    {verse.context}
+                  </p>
 
                   <div className="mt-10 flex flex-col items-center gap-3 border-t border-[color:var(--gold)]/20 pt-8">
                     <p className="font-display text-[10px] tracking-[0.4em] text-foreground/50">

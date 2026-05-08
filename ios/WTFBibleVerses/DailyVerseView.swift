@@ -79,8 +79,6 @@ struct DailyVerseView: View {
 
     var body: some View {
         GeometryReader { geo in
-            let cardScrollMaxHeight = cardScrollViewportHeight(containerHeight: geo.size.height)
-
             ZStack(alignment: .top) {
                 backgroundLayer(size: geo.size, artAssetName: displayContent.artAssetName)
                     .frame(width: geo.size.width, height: geo.size.height)
@@ -89,23 +87,43 @@ struct DailyVerseView: View {
                 VStack(spacing: 0) {
                     header
 
-                    Spacer(minLength: 0)
+                    GeometryReader { midGeo in
+                        let maxCardWidth = hSize == .regular ? min(midGeo.size.width - 8, 560) : midGeo.size.width
+                        let unrevealedBandHeight = geo.size.height * (1.0 / 3.0)
 
-                    HStack {
-                        Spacer(minLength: 0)
-                        ScrollView(.vertical, showsIndicators: false) {
-                            VStack(spacing: 8) {
-                                mainCard
-                                disclaimerCaption
+                        HStack {
+                            Spacer(minLength: 0)
+                            if revealed {
+                                ViewThatFits(in: .vertical) {
+                                    VStack {
+                                        Spacer(minLength: 0)
+                                        quoteCardAndDisclaimer(maxWidth: maxCardWidth)
+                                        Spacer(minLength: 0)
+                                    }
+                                    .frame(maxWidth: .infinity, maxHeight: midGeo.size.height)
+
+                                    ScrollView(.vertical, showsIndicators: false) {
+                                        quoteCardAndDisclaimer(maxWidth: maxCardWidth)
+                                    }
+                                    .scrollBounceBehavior(.basedOnSize, axes: .vertical)
+                                    .frame(maxWidth: .infinity, maxHeight: midGeo.size.height)
+                                }
+                            } else {
+                                VStack {
+                                    Spacer(minLength: 0)
+                                    ScrollView(.vertical, showsIndicators: false) {
+                                        quoteCardAndDisclaimer(maxWidth: maxCardWidth)
+                                    }
+                                    .scrollBounceBehavior(.basedOnSize, axes: .vertical)
+                                    .frame(maxHeight: unrevealedBandHeight)
+                                    Spacer(minLength: 0)
+                                }
+                                .frame(maxWidth: .infinity, maxHeight: midGeo.size.height)
                             }
-                            .frame(maxWidth: hSize == .regular ? 560 : .infinity)
+                            Spacer(minLength: 0)
                         }
-                        .scrollBounceBehavior(.basedOnSize, axes: .vertical)
-                        .frame(maxHeight: cardScrollMaxHeight)
-                        Spacer(minLength: 0)
                     }
-
-                    Spacer(minLength: 0)
+                    .frame(maxHeight: .infinity)
 
                     footer
                 }
@@ -153,18 +171,6 @@ struct DailyVerseView: View {
         "wtf-seen-\(dayKey)"
     }
 
-    /// After reveal, scale the scroll viewport with quote length so the share row stays visible.
-    private func cardScrollViewportHeight(containerHeight: CGFloat) -> CGFloat {
-        let upperCap = containerHeight * 0.76
-        if !revealed {
-            return min(upperCap, containerHeight / 3)
-        }
-        let len = displayContent.verse.text.count
-        let normalized = min(1, max(0, CGFloat(len - 40) / 380))
-        let fraction = 0.44 + normalized * 0.28
-        return min(upperCap, containerHeight * fraction)
-    }
-
     private func refreshDaily() {
         let next = VerseEngine.dailyContent(userId: UserIdentity.id)
         content = next
@@ -194,15 +200,10 @@ struct DailyVerseView: View {
                     .frame(width: size.width, height: size.height)
                     .clipped()
                     .scaleEffect(1.1)
-                    .blur(radius: 2)
                     .id(artAssetName)
-                    .transition(.opacity)
             } else {
                 WTFPalette.background
             }
-
-            // Web uses ~`bg-background/70` plus a vignette; lighter wash so the painting reads through.
-            WTFPalette.background.opacity(0.52)
 
             RadialGradient(
                 colors: [.clear, .black.opacity(0.68)],
@@ -358,41 +359,49 @@ struct DailyVerseView: View {
 
     private var mainCard: some View {
         VStack(spacing: 0) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(.ultraThinMaterial)
-                    .environment(\.colorScheme, .dark)
+            Text("✦ TODAY'S DISPATCH ✦")
+                .font(.system(size: 9, weight: .semibold, design: .serif))
+                .tracking(4)
+                .foregroundStyle(WTFPalette.gold.opacity(0.85))
+                .padding(.top, revealed ? 14 : 20)
 
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .stroke(WTFPalette.cardStroke, lineWidth: 1)
-
-                CathedralCorners()
-                    .padding(12)
-
-                VStack(spacing: 0) {
-                    Text("✦ TODAY'S DISPATCH ✦")
-                        .font(.system(size: 9, weight: .semibold, design: .serif))
-                        .tracking(4)
-                        .foregroundStyle(WTFPalette.gold.opacity(0.85))
-                        .padding(.top, revealed ? 14 : 20)
-
-                    Group {
-                        if !revealed {
-                            unrevealedStack
-                        } else {
-                            revealedStack
-                        }
-                    }
-                    .padding(.horizontal, 18)
-                    .padding(.vertical, revealed ? 12 : 18)
-                    .padding(.bottom, revealed ? 10 : 14)
-                    .animation(.easeOut(duration: 0.55), value: revealed)
+            Group {
+                if !revealed {
+                    unrevealedStack
+                } else {
+                    revealedStack
                 }
             }
-            .compositingGroup()
-            .shadow(color: .black.opacity(0.55), radius: 32, y: 18)
+            .padding(.horizontal, 18)
+            .padding(.vertical, revealed ? 12 : 18)
+            .padding(.bottom, revealed ? 10 : 14)
+            .animation(.easeOut(duration: 0.55), value: revealed)
         }
+        .background {
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .fill(.ultraThinMaterial)
+                .environment(\.colorScheme, .dark)
+                .opacity(0.5)
+        }
+        .overlay {
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .stroke(WTFPalette.cardStroke, lineWidth: 1)
+        }
+        .overlay {
+            CathedralCorners()
+                .padding(12)
+        }
+        .compositingGroup()
+        .shadow(color: .black.opacity(0.55), radius: 32, y: 18)
         .padding(.horizontal, hSize == .regular ? 22 : 14)
+    }
+
+    private func quoteCardAndDisclaimer(maxWidth: CGFloat) -> some View {
+        VStack(spacing: 8) {
+            mainCard
+            disclaimerCaption
+        }
+        .frame(maxWidth: maxWidth)
     }
 
     private var disclaimerCaption: some View {
@@ -460,16 +469,15 @@ struct DailyVerseView: View {
             }
             .padding(.top, 10)
 
+            shareSection
+
             Text(displayContent.verse.context)
                 .font(.system(.caption, design: .serif))
                 .italic()
                 .foregroundStyle(WTFPalette.foreground.opacity(0.62))
                 .multilineTextAlignment(.center)
-                .lineLimit(4)
-                .minimumScaleFactor(0.8)
-                .padding(.top, 10)
-
-            shareSection
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 8)
 
             VStack(spacing: 4) {
                 Text(wildMode ? "NEXT WILD VERSE IN" : "NEXT VERSE IN")
@@ -534,8 +542,7 @@ struct DailyVerseView: View {
                 .foregroundStyle(WTFPalette.foreground)
                 .multilineTextAlignment(.center)
                 .lineSpacing(3)
-                .minimumScaleFactor(0.48)
-                .lineLimit(18)
+                .fixedSize(horizontal: false, vertical: true)
             HStack {
                 Spacer(minLength: 0)
                 Text("”")
@@ -557,12 +564,12 @@ struct DailyVerseView: View {
         let url = URL(string: "https://wtfbibleverses.app")!
         let line = "\"\(displayContent.verse.text)\" — \(displayContent.verse.reference)"
         let full = "\(line)\n\nvia WTF Bible Verses"
-        return VStack(spacing: 8) {
+        return VStack(spacing: 6) {
             Text("✦ SPREAD THE WORD ✦")
                 .font(.system(size: 8, weight: .semibold, design: .serif))
                 .tracking(2)
                 .foregroundStyle(WTFPalette.foreground.opacity(0.45))
-                .padding(.top, 10)
+                .padding(.top, 8)
 
             HStack(spacing: 12) {
                 shareIconButton(systemImage: "message.fill", accessibilityLabel: "Share via Messages") {
