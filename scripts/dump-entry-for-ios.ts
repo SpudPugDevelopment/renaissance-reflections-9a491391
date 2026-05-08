@@ -1,6 +1,6 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { RAW } from "../src/lib/verses.ts";
+import { RAW } from "../data/verses-raw.ts";
 
 const root = process.cwd();
 const outDir = join(root, "ios/WTFBibleVerses/Resources");

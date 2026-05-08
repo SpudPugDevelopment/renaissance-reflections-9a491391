@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// JPEG art ships in the `assets` folder reference from `src/assets`; `UIImage(named:)` only reliably resolves asset-catalog / PNG naming.
+/// JPEG art ships in the bundle `assets` folder (`ios/WTFBibleVerses/Resources/assets`); `UIImage(named:)` only reliably resolves asset-catalog / PNG naming.
 private enum WTFBundledArt {
     static func image(baseName: String) -> UIImage? {
         if let catalog = UIImage(named: baseName) { return catalog }

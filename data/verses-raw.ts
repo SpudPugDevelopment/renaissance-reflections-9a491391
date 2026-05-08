@@ -1,45 +1,10 @@
-import art1 from "@/assets/art-1.jpg";
-import art2 from "@/assets/art-2.jpg";
-import art3 from "@/assets/art-3.jpg";
-import art4 from "@/assets/art-4.jpg";
-import art5 from "@/assets/art-5.jpg";
-import art6 from "@/assets/art-6.jpg";
-import art7 from "@/assets/art-7.jpg";
-import art8 from "@/assets/art-8.jpg";
-import art9 from "@/assets/art-9.jpg";
-import art10 from "@/assets/art-10.jpg";
-import art11 from "@/assets/art-11.jpg";
-import art12 from "@/assets/art-12.jpg";
-import art13 from "@/assets/art-13.jpg";
-import art14 from "@/assets/art-14.jpg";
-import art15 from "@/assets/art-15.jpg";
-
-export type Verse = {
+export type VerseEntry = {
   reference: string;
   text: string;
   context: string;
-  art: string;
 };
 
-const ART = [
-  art1,
-  art2,
-  art3,
-  art4,
-  art5,
-  art6,
-  art7,
-  art8,
-  art9,
-  art10,
-  art11,
-  art12,
-  art13,
-  art14,
-  art15,
-];
-
-export const RAW: Omit<Verse, "art">[] = [
+export const RAW: VerseEntry[] = [
   {
     reference: "Ezekiel 23:20",
     text: "There she lusted after her lovers, whose genitals were like those of donkeys and whose emission was like that of horses.",
@@ -902,46 +867,3 @@ export const RAW: Omit<Verse, "art">[] = [
     context: "Forty guys, one hunger strike, zero results.",
   },
 ];
-
-export const VERSES: Verse[] = RAW.map((v) => ({ ...v, art: ART[0] }));
-export const ART_COUNT = ART.length;
-
-function hashString(s: string): number {
-  let h = 2166136261 >>> 0;
-  for (let i = 0; i < s.length; i++) {
-    h ^= s.charCodeAt(i);
-    h = Math.imul(h, 16777619) >>> 0;
-  }
-  return h;
-}
-
-export function getDayKey(date = new Date()): string {
-  return date.toISOString().slice(0, 10);
-}
-
-export function getOrCreateUserId(): string {
-  if (typeof window === "undefined") return "anon";
-  const KEY = "wtf-user-id";
-  let id = window.localStorage.getItem(KEY);
-  if (!id) {
-    id =
-      (crypto.randomUUID && crypto.randomUUID()) ||
-      `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-    window.localStorage.setItem(KEY, id);
-  }
-  return id;
-}
-
-export function getDailyVerse(userId: string, date = new Date()): { verse: Verse; dayKey: string } {
-  const dayKey = getDayKey(date);
-  const verseIdx = hashString(`${userId}::${dayKey}`) % VERSES.length;
-  const artIdx = hashString(`art::${dayKey}`) % ART.length;
-  const verse = { ...VERSES[verseIdx], art: ART[artIdx] };
-  return { verse, dayKey };
-}
-
-export function getRandomVerse(): Verse {
-  const verseIdx = Math.floor(Math.random() * VERSES.length);
-  const artIdx = Math.floor(Math.random() * ART.length);
-  return { ...VERSES[verseIdx], art: ART[artIdx] };
-}

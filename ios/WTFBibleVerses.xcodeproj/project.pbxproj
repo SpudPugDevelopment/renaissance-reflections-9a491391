@@ -26,7 +26,7 @@
 		6982C926BD0A44169E32F0D2 /* DailyVerseView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DailyVerseView.swift; sourceTree = "<group>"; };
 		79D02E114E804D77935BC28C /* UserIdentity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserIdentity.swift; sourceTree = "<group>"; };
 		7A5E358695E04748B8F915D3 /* verses.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = verses.json; sourceTree = "<group>"; };
-		8976FEB25FB043DBBE112BE2 /* assets */ = {isa = PBXFileReference; lastKnownFileType = folder; name = assets; path = ../src/assets; sourceTree = SOURCE_ROOT; };
+		8976FEB25FB043DBBE112BE2 /* assets */ = {isa = PBXFileReference; lastKnownFileType = folder; name = assets; path = WTFBibleVerses/Resources/assets; sourceTree = SOURCE_ROOT; };
 		A4DCAAC4FA824F848269760D /* WTFBibleVersesApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WTFBibleVersesApp.swift; sourceTree = "<group>"; };
 		D3471DBE40D142A4A4C89D92 /* ReminderStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderStore.swift; sourceTree = "<group>"; };
 		DBCA717D58EA40878424C50F /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
