@@ -151,8 +151,8 @@ function Index() {
               {!revealed ? (
                 <div className="mt-10 flex flex-col items-center gap-8 py-10">
                   <p className="max-w-md text-center font-serif-verse text-lg italic text-foreground/80">
-                    A new verse has been chosen for you from the depths of scripture.
-                    Brace yourself.
+                    A new verse has been chosen for you from the depths of scripture. Brace
+                    yourself.
                   </p>
                   <button
                     onClick={reveal}
@@ -178,9 +178,7 @@ function Index() {
                     </p>
                   </div>
 
-                  <ShareRow
-                    text={`"${verse.text}" — ${verse.reference}`}
-                  />
+                  <ShareRow text={`"${verse.text}" — ${verse.reference}`} />
 
                   <p className="mx-auto mt-8 max-w-xl text-center font-serif-verse text-base italic text-foreground/60 md:text-lg">
                     {verse.context}
@@ -191,9 +189,7 @@ function Index() {
                       {wildMode ? "NEXT WILD VERSE IN" : "NEXT VERSE IN"}
                     </p>
                     <p className="font-display text-2xl tracking-[0.2em] text-gold tabular-nums">
-                      {wildMode
-                        ? `00:${String(wildSecondsLeft).padStart(2, "0")}`
-                        : countdown}
+                      {wildMode ? `00:${String(wildSecondsLeft).padStart(2, "0")}` : countdown}
                     </p>
                     {wildMode && (
                       <p className="font-serif-verse text-xs italic text-foreground/50">
@@ -233,13 +229,17 @@ function ShareRow({ text }: { text: string }) {
       try {
         await navigator.share({ title: "WTF Bible Verses", text: fullText, url });
         return;
-      } catch {/* user cancelled */}
+      } catch {
+        /* user cancelled */
+      }
     }
     try {
       await navigator.clipboard.writeText(`${fullText} ${url}`);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
-    } catch {/* noop */}
+    } catch {
+      /* noop */
+    }
   };
 
   return (
@@ -313,8 +313,7 @@ function ReminderButton() {
     if (typeof window === "undefined" || !("Notification" in window)) return;
     setSupported(true);
     setEnabled(
-      window.localStorage.getItem(REMINDER_KEY) === "1" &&
-        Notification.permission === "granted",
+      window.localStorage.getItem(REMINDER_KEY) === "1" && Notification.permission === "granted",
     );
   }, []);
 
@@ -347,9 +346,7 @@ function ReminderButton() {
       return;
     }
     const perm =
-      Notification.permission === "granted"
-        ? "granted"
-        : await Notification.requestPermission();
+      Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
     if (perm === "granted") {
       window.localStorage.setItem(REMINDER_KEY, "1");
       setEnabled(true);
@@ -365,11 +362,7 @@ function ReminderButton() {
       title={enabled ? "Daily reminder on" : "Enable daily reminder"}
       className="inline-flex items-center gap-2 rounded-sm border border-[color:var(--gold)]/40 bg-transparent px-3 py-2 font-display text-[10px] tracking-[0.3em] text-gold/90 transition-all hover:border-[color:var(--gold)] hover:text-gold hover:shadow-glow"
     >
-      {enabled ? (
-        <BellRing className="h-4 w-4 animate-ember" />
-      ) : (
-        <Bell className="h-4 w-4" />
-      )}
+      {enabled ? <BellRing className="h-4 w-4 animate-ember" /> : <Bell className="h-4 w-4" />}
       <span className="hidden sm:inline">{enabled ? "REMINDER ON" : "REMIND ME"}</span>
     </button>
   );

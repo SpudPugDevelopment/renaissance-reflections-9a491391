@@ -1,8 +1,7 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
   Link,
-  createRootRouteWithContext,
+  createRootRoute,
   useRouter,
   HeadContent,
   Scripts,
@@ -67,23 +66,43 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
   );
 }
 
-export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+export const Route = createRootRoute({
   head: () => ({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "WTF Bible Verses" },
-      { name: "description", content: "A daily dose of the Bible's most unhinged, inappropriate, and out-of-step verses — framed in renaissance art." },
+      {
+        name: "description",
+        content:
+          "A daily dose of the Bible's most unhinged, inappropriate, and out-of-step verses — framed in renaissance art.",
+      },
       { name: "author", content: "WTF Bible Verses" },
       { property: "og:title", content: "WTF Bible Verses" },
-      { property: "og:description", content: "A daily dose of the Bible's most unhinged, inappropriate, and out-of-step verses — framed in renaissance art." },
+      {
+        property: "og:description",
+        content:
+          "A daily dose of the Bible's most unhinged, inappropriate, and out-of-step verses — framed in renaissance art.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "twitter:site", content: "@Lovable" },
       { name: "twitter:title", content: "WTF Bible Verses" },
-      { name: "twitter:description", content: "A daily dose of the Bible's most unhinged, inappropriate, and out-of-step verses — framed in renaissance art." },
-      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/7a04f33f-f05f-414a-a100-a5f3e0192775/id-preview-38cd67aa--0e77c1b7-474c-48fd-83fc-a933f52783c7.lovable.app-1778112251503.png" },
-      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/7a04f33f-f05f-414a-a100-a5f3e0192775/id-preview-38cd67aa--0e77c1b7-474c-48fd-83fc-a933f52783c7.lovable.app-1778112251503.png" },
+      {
+        name: "twitter:description",
+        content:
+          "A daily dose of the Bible's most unhinged, inappropriate, and out-of-step verses — framed in renaissance art.",
+      },
+      {
+        property: "og:image",
+        content:
+          "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/7a04f33f-f05f-414a-a100-a5f3e0192775/id-preview-38cd67aa--0e77c1b7-474c-48fd-83fc-a933f52783c7.lovable.app-1778112251503.png",
+      },
+      {
+        name: "twitter:image",
+        content:
+          "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/7a04f33f-f05f-414a-a100-a5f3e0192775/id-preview-38cd67aa--0e77c1b7-474c-48fd-83fc-a933f52783c7.lovable.app-1778112251503.png",
+      },
     ],
     links: [
       {
@@ -113,11 +132,5 @@ function RootShell({ children }: { children: React.ReactNode }) {
 }
 
 function RootComponent() {
-  const { queryClient } = Route.useRouteContext();
-
-  return (
-    <QueryClientProvider client={queryClient}>
-      <Outlet />
-    </QueryClientProvider>
-  );
+  return <Outlet />;
 }

@@ -33,3 +33,6 @@ dist-ssr
 
 # iOS verse export bundle (generated)
 scripts/.wtf-dump-verses.mjs
+
+# Xcode personal state
+**/xcuserdata/
